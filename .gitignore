@@ -1,2 +1,8 @@
 *.DS_Store
+.venv311/
+.venv/
+venv/
 __pycache__/
+*.py[cod]
+db.sqlite3
+.env
