@@ -3,7 +3,7 @@
 - **Date:** 2026-12-01
 - **Requester:** Nathan Timothy Joojo Mensah (Project Manager)
 - **Branch:** `docs/cr-001-pos-backend` (from `main`)
-- **Linked GitHub Issue:** #14 **
+- **Linked GitHub Issue:** #14
 - **Maintenance Type:** Adaptive & Perfective
 - **CCB Decision:** Approved for baseline implementation & evaluation
 
