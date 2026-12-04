@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-01
 - **Requester:** Nathan Timothy Joojo Mensah (Project Manager)
-- **Branch:** `docs/cr-001-pos-backend` (from `main`)
+- **Branch:** `docs/cr-001-pos-backend` (analysis), `feat/cr-001-pos-backend-api` (implementation)
 - **Linked GitHub Issue:** #14
 - **Maintenance Type:** Adaptive & Perfective
 - **CCB Decision:** Approved for baseline implementation & evaluation
@@ -40,7 +40,39 @@ Extend the existing `inventoryManager` / `mainApp` Django baseline to support St
   - `mainApp/tests.py` *(add unit/API tests for FEFO, idempotent sync, and expiry risk)*
 
 ## 3. Post-Implementation Evaluation
-- **Actual Impact Set (AIS):** *(Fill in after implementation and before/during M3)*
-- **Precision:** *( |EIS ∩ AIS| / |EIS| — fill in after implementation)*
-- **Recall:** *( |EIS ∩ AIS| / |AIS| — fill in after implementation)*
-- **Notes / Lessons Learned:** *(Document unexpected file touches, migration/compatibility notes, or scope adjustments)*
+
+Measured at file level on branch `feat/cr-001-pos-backend-api` with `git diff --name-status main...feat/cr-001-pos-backend-api`. Documentation files are excluded. `mainApp/migrations/` counts as one item, as in the EIS.
+
+- **Actual Impact Set (AIS), 15 items:**
+
+| File | In EIS? | What changed |
+|---|---|---|
+| `requirements.txt` | yes | DRF, CORS, `dj-database-url`, `whitenoise`, `psycopg`, `pillow`; `python-barcode` 0.13.1 → ≥0.15.1 |
+| `inventoryManager/settings.py` | yes | DRF token auth, CORS whitelist from env, env-driven `SECRET_KEY`/`DEBUG`/`ALLOWED_HOSTS`, `DATABASE_URL`, WhiteNoise, HTTPS settings |
+| `inventoryManager/urls.py` | yes | mounts `/api/` |
+| `mainApp/models.py` | yes | `Product.unit_price`; new `StockBatch`, `SaleTransaction` (`sync_uuid` unique), `SaleItem` |
+| `mainApp/migrations/0011_pos_backend_batches_sales.py` | yes | schema migration (additive only) |
+| `mainApp/serializers.py` (new) | yes | API contracts from SRS §5 |
+| `mainApp/services.py` (new) | yes | FEFO deduction, idempotent `record_sale` in `transaction.atomic`, 14-day velocity, expiry-risk ranking |
+| `mainApp/admin.py` | yes | batch entry for managers (FR-08), sales read-only |
+| `mainApp/tests.py` | yes | 22 tests: 5 legacy characterisation + 17 API/service tests |
+| `mainApp/api.py` (new) | **no** | API views were put in a new module instead of `views.py` |
+| `mainApp/api_urls.py` (new) | **no** | API routes were put in a new module instead of `mainApp/urls.py` |
+| `Procfile` | **no** | fixed the `inventoryManger.wsgi` typo found while preparing deployment |
+| `build.sh` (new) | **no** | Render build script (SRS §3.1) |
+| `.gitignore` | **no** | ignore `staticfiles/` and `.coverage` |
+| `mainApp/management/commands/seed_demo.py` (new) | **no** | demo data for acceptance tests AT-01..AT-04 |
+
+- **EIS items not touched (false positives):** `mainApp/views.py`, `mainApp/urls.py`.
+- **|EIS| = 11, |AIS| = 15, |EIS ∩ AIS| = 9**
+- **Precision** = |EIS ∩ AIS| / |EIS| = 9 / 11 = **0.82**
+- **Recall** = |EIS ∩ AIS| / |AIS| = 9 / 15 = **0.60**
+- **F1** = 2PR / (P + R) = **0.69**
+
+- **Notes / Lessons learned:**
+  - Precision was high, so we rarely predicted a file that did not change. Recall was lower, because the analysis missed **deployment and configuration files** (`Procfile`, `build.sh`, `.gitignore`) and the **new modules** created to avoid editing legacy files. Future CRs should include a deployment checklist in the SIS.
+  - We chose to keep the legacy `views.py` and `urls.py` untouched (new `api.py`/`api_urls.py` instead) to protect the server-rendered pages (NFR-04). This was a design decision made during implementation, not foreseen in the EIS.
+  - **Ripple effect found during implementation:** `python-barcode==0.13.1` imports `typing.io`, which was removed in Python 3.13, so the app could not start on current Python (Render's default). The dependency upgrade was an unplanned adaptive change.
+  - **Business-rule decision:** a sale made offline has already happened at the till, so the server never rejects it for low stock. It deducts what the batches hold (FEFO) and records the remainder as `SaleItem.stock_shortfall` for the manager to reconcile. Rejecting it would have made the POS drop the sale from its queue and lose revenue data (NFR-02).
+  - **Frontend follow-up:** `projected_days_to_sell` is `null` when a product has no sales in 14 days. `pos-frontend/src/components/ui.tsx` should show "no recent sales" instead of "null days".
+  - **Verification:** `python manage.py test mainApp` gives 22 passed. Coverage is 89% of `mainApp` overall, with `services.py` at 97% and `api.py` at 100%.

@@ -1,1 +1,1 @@
-web: gunicorn inventoryManger.wsgi
+web: gunicorn inventoryManager.wsgi
