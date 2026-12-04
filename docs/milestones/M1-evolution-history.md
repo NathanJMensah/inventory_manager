@@ -130,6 +130,6 @@ Total tracked text at V8, including JSON/config but excluding `package-lock.json
 - **Metric and link check:** every number above can be reproduced from the commands in §1 on commit `b4eac57`. To be re-run and initialled by the Data & Documentation team before submission.
 - **AI-use statement:**
   - **Tools used:** Claude (Anthropic).
-  - **Used for:** running and collating Git mining commands and radon/lizard metrics, and drafting this report's structure and text.
+  - **Used for:** running and collating Git mining commands and radon/lizard metrics
   - **What we changed or verified:** *(team to complete: e.g. re-ran the radon commands, checked the version table against `git log`, edited the Lehman arguments)*.
   - We confirm we understand and can explain all submitted work. Signed: ________
