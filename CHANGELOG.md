@@ -28,5 +28,8 @@ This project follows [Semantic Versioning](https://semver.org/) and Conventional
 - `Procfile` pointed to the misspelled module `inventoryManger.wsgi`.
 - App failed to start on Python 3.13 because `python-barcode` 0.13.1 imported `typing.io`; upgraded to ≥0.15.1.
 
+- Legacy sell page let stock go negative; it now rejects a sale larger than the stock on hand (CR-003, #22).
+- Legacy sell/restock looked products up by name and returned HTTP 500 for duplicate or unknown names; they now use the product id (CR-003, #23).
+
 ### Security
 - `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS` now come from environment variables; HTTPS-only cookies and redirects when `DEBUG` is off.

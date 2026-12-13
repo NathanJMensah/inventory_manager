@@ -5,7 +5,7 @@
 - **Branch:** `feat/cr-003-sell-return-validation` (based on `feat/cr-001-pos-backend-api`, which adds the first `mainApp/tests.py` suite)
 - **Linked GitHub Issues:** #22 (selling more than in stock makes quantity negative), #23 (sell/return look up products by name, 500 errors)
 - **Maintenance Type:** Corrective
-- **CCB Decision:** Pending. See section 4.
+- **CCB Decision:** Pending CCB meeting. See section 4.
 
 ## 1. Description & Rationale
 The legacy server-rendered pages still let a logged-in shop manager sell (`/sub/`) and restock (`/returnitem/`) from the product list. Two defects were found during M2 comprehension:
@@ -37,12 +37,30 @@ Written before any code was changed. Documentation files are excluded from the s
 - **Risks:** the change alters behaviour that a characterisation test currently pins, so that test must be rewritten on purpose, not just deleted. Any other template or script that posts `cname` to `/sub/` or `/returnitem/` would break.
 
 ## 3. Post-Implementation Evaluation
-*(Filled in after implementation.)*
 
-- **Actual Impact Set (AIS):**
-- **Precision:**
-- **Recall:**
-- **Notes / Lessons Learned:**
+Measured at file level with `git diff --name-status feat/cr-001-pos-backend-api...feat/cr-003-sell-return-validation`. Documentation files (`docs/`, `CHANGELOG.md`) are excluded, as in CR-001.
+
+- **Actual Impact Set (AIS), 3 items:**
+
+| File | In EIS? | What changed |
+|---|---|---|
+| `mainApp/views.py` | yes | `sub` and `returnitem` share a `_change_stock` helper: id lookup with `get_object_or_404`, quantity validation, oversell check, `transaction.atomic()` + `select_for_update()`, total via `Sum` |
+| `templates/index.html` | yes | sell and restock forms post `product_id`; error messages shown above the product list |
+| `mainApp/tests.py` | yes | `test_sub_allows_negative_stock` removed on purpose; legacy tests now post `product_id`; new `SellRestockValidationTests` (7 tests) |
+
+- **EIS items not touched (false positives):** `templates/purchase.html`. The view still passes the product name as `cname1`, now taken from the database object, so the template did not need to change.
+- **|EIS| = 4, |AIS| = 3, |EIS ∩ AIS| = 3**
+- **Precision** = |EIS ∩ AIS| / |EIS| = 3 / 4 = **0.75**
+- **Recall** = |EIS ∩ AIS| / |AIS| = 3 / 3 = **1.00**
+- **F1** = 2PR / (P + R) = **0.86**
+
+- **Notes / Lessons learned:**
+  - Recall was perfect because this was a small, local corrective change, and the CR-001 lesson (check templates and tests, not just the view) was applied when writing the EIS.
+  - The one false positive came from guessing that the confirmation page would need the new field. Keeping the template's context keys unchanged avoided touching it. Over-estimating is cheaper than missing a file, so this is acceptable.
+  - The characterisation test written in CR-001 did its job: it failed as soon as the behaviour changed, which proved the change was intentional and visible. It was replaced by tests for the new rule rather than deleted silently.
+  - The legacy page now rejects oversells, while the sync API still accepts them as `stock_shortfall` (CR-001). The two rules are different on purpose: a web-page sale has not happened yet, but an offline till sale already has.
+  - Not in scope and still open: duplicated total-quantity loops in other views (#30, planned for M6), and `product_detail` without login (#24).
+  - **Verification:** `python manage.py test mainApp` gives 28 passed (22 from CR-001, minus 1 replaced, plus 7 new). `mainApp` coverage is 86%.
 
 ## 4. Change Control Board (CCB) Decision Record
 *(Draft. To be completed by the Project Manager during the CCB meeting.)*
