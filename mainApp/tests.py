@@ -1,9 +1,13 @@
+import os
+import subprocess
+import sys
 import uuid
 from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.conf import settings
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
@@ -100,6 +104,31 @@ class SellRestockValidationTests(TestCase):
     def test_home_page_forms_post_product_id(self):
         response = self.client.get('/')
         self.assertContains(response, f'value="{self.product.pk}" name="product_id"', count=2)
+
+
+class ProductionSettingsTests(SimpleTestCase):
+    """#26: on Render the app must not silently run with DEBUG on or the dev SECRET_KEY."""
+
+    def load_settings(self, **env):
+        clean = {k: v for k, v in os.environ.items()
+                 if k not in ('SECRET_KEY', 'DEBUG', 'RENDER', 'DATABASE_URL')}
+        code = ('import inventoryManager.settings as s; '
+                'print(s.DEBUG, getattr(s, "SECURE_HSTS_SECONDS", 0))')
+        return subprocess.run([sys.executable, '-c', code], env={**clean, **env},
+                              capture_output=True, text=True, cwd=settings.BASE_DIR)
+
+    def test_render_without_secret_key_refuses_to_start(self):
+        result = self.load_settings(RENDER='true')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Set the SECRET_KEY', result.stderr)
+
+    def test_render_defaults_to_debug_off_with_hsts(self):
+        result = self.load_settings(RENDER='true', SECRET_KEY='a-real-secret')
+        self.assertEqual(result.stdout.split(), ['False', '31536000'])
+
+    def test_local_development_defaults_to_debug_on(self):
+        result = self.load_settings()
+        self.assertEqual(result.stdout.split(), ['True', '0'])
 
 
 class ApiTestCase(TestCase):

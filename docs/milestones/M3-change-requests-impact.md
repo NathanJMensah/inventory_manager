@@ -54,7 +54,7 @@ The CCB decisions are recorded in section 4 of each CR (CR-001 and CR-002 in the
 
 ## 5. Verification & AI-use disclosure
 
-- **Tests:** `python manage.py test mainApp` gives 28 passed on the CR-003 branch (Python 3.13). `npm test` in `pos-frontend` covers CR-002.
+- **Tests:** `python manage.py test mainApp` gives 31 passed on the CR-003 branch (Python 3.13). `npm test` in `pos-frontend` covers CR-002.
 - **Check by the team:** the Data & Documentation team re-counts each AIS from `git diff --name-status` and checks the precision and recall figures.
 - **AI-use statement:**
   - **Tools used:** Claude (Anthropic).

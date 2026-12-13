@@ -60,7 +60,7 @@ Measured at file level with `git diff --name-status feat/cr-001-pos-backend-api.
   - The characterisation test written in CR-001 did its job: it failed as soon as the behaviour changed, which proved the change was intentional and visible. It was replaced by tests for the new rule rather than deleted silently.
   - The legacy page now rejects oversells, while the sync API still accepts them as `stock_shortfall` (CR-001). The two rules are different on purpose: a web-page sale has not happened yet, but an offline till sale already has.
   - Not in scope and still open: duplicated total-quantity loops in other views (#30, planned for M6), and `product_detail` without login (#24).
-  - **Verification:** `python manage.py test mainApp` gives 28 passed (22 from CR-001, minus 1 replaced, plus 7 new). `mainApp` coverage is 86%.
+  - **Verification:** `python manage.py test mainApp` gives 31 passed (25 from CR-001, minus 1 replaced, plus 7 new). `mainApp` coverage is 86%.
 
 ## 4. Change Control Board (CCB) Decision Record
 *(Draft. To be completed by the Project Manager during the CCB meeting.)*
