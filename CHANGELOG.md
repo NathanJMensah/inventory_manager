@@ -5,6 +5,11 @@ This project follows [Semantic Versioning](https://semver.org/) and Conventional
 
 ## [Unreleased]
 ### Added
+- Django REST API for the POS client (CR-001): `GET /api/products/`, `POST /api/sales/sync/` (idempotent on `sync_uuid`, single or batch payloads), `GET /api/expiry-risk/` (14-day burn-rate model, `?status=AT_RISK` filter).
+- `StockBatch`, `SaleTransaction` and `SaleItem` models; `Product.unit_price`; FEFO stock deduction inside `transaction.atomic()`.
+- Token authentication, CORS whitelist, and admin screens for batch entry.
+- `seed_demo` management command for the SRS acceptance tests.
+- First backend test suite (22 tests, including characterisation tests for the legacy views).
 - Initial `/pos-frontend` React + TypeScript + Vite shell, navigation views, and baseline API client/tests.
 - Dexie.js IndexedDB persistence layer (`StockPulsePOS_DB` in `src/db/database.ts`) storing `cachedProducts`, `cachedBatches`, `syncQueue`, `completedSales`, and `syncMeta`.
 - Offline sale queuing and strict FIFO background sync replay engine (`src/db/sync.ts`) with idempotent `sync_uuid` generation and local stock decrementing.
@@ -20,3 +25,9 @@ This project follows [Semantic Versioning](https://semver.org/) and Conventional
 ### Fixed
 - Resolved local environment/repository hygiene issues.
 - Aligned PWA manifest icon references in `pos-frontend/vite.config.ts` with assets in `pos-frontend/public/`.
+- `Procfile` pointed to the misspelled module `inventoryManger.wsgi`.
+- App failed to start on Python 3.13 because `python-barcode` 0.13.1 imported `typing.io`; upgraded to ≥0.15.1.
+
+### Security
+- `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS` now come from environment variables; HTTPS-only cookies and redirects when `DEBUG` is off.
+- On Render, `DEBUG` defaults to off and the app refuses to start without a real `SECRET_KEY`; HSTS is enabled when `DEBUG` is off.

@@ -22,5 +22,6 @@ admin.site.index_title = "Welcome to the store"
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include('mainApp.api_urls')),
     path('', include('mainApp.urls'))
 ]
