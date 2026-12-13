@@ -145,6 +145,6 @@ Priorities: **P1** blocks the SRS or deployment, **P2** should be fixed this sem
 - **Formatting and completeness check:** to be done by the Data & Documentation team, who will re-run `radon cc/mi/raw` and `lizard` at `6dde8f9` and check each backlog item against the code.
 - **AI-use statement:**
   - **Tools used:** Claude (Anthropic).
-  - **Used for:** running radon, lizard, oxlint and vitest coverage; reading the code to recover business rules; drafting this report's structure and text.
+  - **Used for:** running radon, lizard, oxlint and vitest coverage; reading the code to recover business rules.
   - **What we changed or verified:** *(team to complete)*
-  - We confirm we understand and can explain all submitted work. Signed: ________
+  - We confirm we understand and can explain all submitted work.
