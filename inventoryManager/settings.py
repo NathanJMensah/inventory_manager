@@ -23,6 +23,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 
 def env_list(name, default=''):
@@ -31,11 +32,17 @@ def env_list(name, default=''):
 
 # Production values come from environment variables (Render dashboard).
 # The fallbacks are for local development only.
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-local-dev-only')
+DEV_SECRET_KEY = 'django-insecure-local-dev-only'
+SECRET_KEY = os.getenv('SECRET_KEY', DEV_SECRET_KEY)
 
+# Render sets RENDER=true on its services, so DEBUG is off there unless
+# someone turns it on explicitly. Locally DEBUG stays on by default.
+ON_RENDER = os.getenv('RENDER', '').lower() == 'true'
+DEBUG = os.getenv('DEBUG', 'False' if ON_RENDER else 'True').lower() in ('1', 'true', 'yes')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('1', 'true', 'yes')
+# Fail fast instead of running production with a publicly known key.
+if not DEBUG and SECRET_KEY == DEV_SECRET_KEY:
+    raise ImproperlyConfigured('Set the SECRET_KEY environment variable when DEBUG is off.')
 
 ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1')
 if os.getenv('RENDER_EXTERNAL_HOSTNAME'):
@@ -173,6 +180,11 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # HSTS: browsers remember to use HTTPS only. Subdomains are left out because
+    # *.onrender.com is shared with other Render customers.
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
+    # Deliberately off for the same reason, so silence the deploy-check reminders.
+    SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021']
 
 
 # Default primary key field type

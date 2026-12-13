@@ -30,3 +30,4 @@ This project follows [Semantic Versioning](https://semver.org/) and Conventional
 
 ### Security
 - `SECRET_KEY`, `DEBUG` and `ALLOWED_HOSTS` now come from environment variables; HTTPS-only cookies and redirects when `DEBUG` is off.
+- On Render, `DEBUG` defaults to off and the app refuses to start without a real `SECRET_KEY`; HSTS is enabled when `DEBUG` is off.

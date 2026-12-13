@@ -48,14 +48,14 @@ Measured at file level on branch `feat/cr-001-pos-backend-api` with `git diff --
 | File | In EIS? | What changed |
 |---|---|---|
 | `requirements.txt` | yes | DRF, CORS, `dj-database-url`, `whitenoise`, `psycopg`, `pillow`; `python-barcode` 0.13.1 → ≥0.15.1 |
-| `inventoryManager/settings.py` | yes | DRF token auth, CORS whitelist from env, env-driven `SECRET_KEY`/`DEBUG`/`ALLOWED_HOSTS`, `DATABASE_URL`, WhiteNoise, HTTPS settings |
+| `inventoryManager/settings.py` | yes | DRF token auth, CORS whitelist from env, env-driven `SECRET_KEY`/`DEBUG`/`ALLOWED_HOSTS` (DEBUG off by default on Render, no start without a real key), `DATABASE_URL`, WhiteNoise, HTTPS + HSTS |
 | `inventoryManager/urls.py` | yes | mounts `/api/` |
 | `mainApp/models.py` | yes | `Product.unit_price`; new `StockBatch`, `SaleTransaction` (`sync_uuid` unique), `SaleItem` |
 | `mainApp/migrations/0011_pos_backend_batches_sales.py` | yes | schema migration (additive only) |
 | `mainApp/serializers.py` (new) | yes | API contracts from SRS §5 |
 | `mainApp/services.py` (new) | yes | FEFO deduction, idempotent `record_sale` in `transaction.atomic`, 14-day velocity, expiry-risk ranking |
 | `mainApp/admin.py` | yes | batch entry for managers (FR-08), sales read-only |
-| `mainApp/tests.py` | yes | 22 tests: 5 legacy characterisation + 17 API/service tests |
+| `mainApp/tests.py` | yes | 25 tests: 5 legacy characterisation + 17 API/service + 3 production-settings tests |
 | `mainApp/api.py` (new) | **no** | API views were put in a new module instead of `views.py` |
 | `mainApp/api_urls.py` (new) | **no** | API routes were put in a new module instead of `mainApp/urls.py` |
 | `Procfile` | **no** | fixed the `inventoryManger.wsgi` typo found while preparing deployment |
@@ -75,4 +75,5 @@ Measured at file level on branch `feat/cr-001-pos-backend-api` with `git diff --
   - **Ripple effect found during implementation:** `python-barcode==0.13.1` imports `typing.io`, which was removed in Python 3.13, so the app could not start on current Python (Render's default). The dependency upgrade was an unplanned adaptive change.
   - **Business-rule decision:** a sale made offline has already happened at the till, so the server never rejects it for low stock. It deducts what the batches hold (FEFO) and records the remainder as `SaleItem.stock_shortfall` for the manager to reconcile. Rejecting it would have made the POS drop the sale from its queue and lose revenue data (NFR-02).
   - **Frontend follow-up:** `projected_days_to_sell` is `null` when a product has no sales in 14 days. `pos-frontend/src/components/ui.tsx` should show "no recent sales" instead of "null days".
-  - **Verification:** `python manage.py test mainApp` gives 22 passed. Coverage is 89% of `mainApp` overall, with `services.py` at 97% and `api.py` at 100%.
+  - **Review finding before the PR:** the first version fell back to `DEBUG=True` and a public dev key if the Render environment variables were missing. A follow-up commit made the safe choice the default and added 3 tests. It touched files already in the AIS, so the figures above do not change.
+  - **Verification:** `python manage.py test mainApp` gives 25 passed. Coverage is 89% of `mainApp` overall, with `services.py` at 97% and `api.py` at 100%.
