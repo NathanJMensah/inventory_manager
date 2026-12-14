@@ -32,20 +32,14 @@ class LegacyViewCharacterisationTests(TestCase):
         self.assertIn('/login/', response['Location'])
 
     def test_sub_reduces_quantity_and_logs_transaction(self):
-        self.client.post('/sub/', {'val': 3, 'cname': 'Milo 400g'})
+        self.client.post('/sub/', {'val': 3, 'product_id': self.product.pk})
         self.product.refresh_from_db()
         self.assertEqual(self.product.quantity, 7)
         log = Transaction.objects.get()
         self.assertEqual((log.username, log.old_quantity, log.new_quantity), ('cashier', 10, 7))
 
-    def test_sub_allows_negative_stock(self):
-        # Known legacy behaviour (backlog item): no guard against overselling.
-        self.client.post('/sub/', {'val': 15, 'cname': 'Milo 400g'})
-        self.product.refresh_from_db()
-        self.assertEqual(self.product.quantity, -5)
-
     def test_returnitem_increases_quantity(self):
-        self.client.post('/returnitem/', {'val': 2, 'cname': 'Milo 400g'})
+        self.client.post('/returnitem/', {'val': 2, 'product_id': self.product.pk})
         self.product.refresh_from_db()
         self.assertEqual(self.product.quantity, 12)
 
@@ -53,6 +47,63 @@ class LegacyViewCharacterisationTests(TestCase):
         Product.objects.create(name='Sugar', quantity=5, img='x', barcode='222')
         response = self.client.get('/products/')
         self.assertEqual(response.context['tot'], 15)
+
+
+class SellRestockValidationTests(TestCase):
+    """CR-003: the legacy sell/restock pages reject bad input instead of corrupting stock (#22, #23)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('cashier', password='pw-123456!')
+        self.client.force_login(self.user)
+        self.product = Product.objects.create(name='Milo 400g', quantity=10, img='x', barcode='111')
+
+    def assertStockUnchanged(self):
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 10)
+        self.assertFalse(Transaction.objects.exists())
+
+    def test_oversell_is_rejected_with_message(self):
+        response = self.client.post('/sub/', {'val': 15, 'product_id': self.product.pk}, follow=True)
+        self.assertStockUnchanged()
+        self.assertContains(response, 'only 10 in stock')
+
+    def test_selling_exact_stock_reaches_zero(self):
+        self.client.post('/sub/', {'val': 10, 'product_id': self.product.pk})
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 0)
+
+    def test_zero_negative_and_non_numeric_quantities_are_rejected(self):
+        for url in ('/sub/', '/returnitem/'):
+            for val in ('0', '-3', 'abc', ''):
+                with self.subTest(url=url, val=val):
+                    response = self.client.post(url, {'val': val, 'product_id': self.product.pk})
+                    self.assertRedirects(response, '/')
+                    self.assertStockUnchanged()
+
+    def test_unknown_or_malformed_product_id_returns_404(self):
+        for url in ('/sub/', '/returnitem/'):
+            for product_id in ('9999', 'abc', ''):
+                with self.subTest(url=url, product_id=product_id):
+                    response = self.client.post(url, {'val': 1, 'product_id': product_id})
+                    self.assertEqual(response.status_code, 404)
+        self.assertStockUnchanged()
+
+    def test_products_with_the_same_name_are_kept_apart(self):
+        twin = Product.objects.create(name='Milo 400g', quantity=4, img='x', barcode='112')
+        self.client.post('/sub/', {'val': 3, 'product_id': twin.pk})
+        twin.refresh_from_db()
+        self.assertEqual(twin.quantity, 1)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 10)
+
+    def test_get_request_does_not_change_stock(self):
+        response = self.client.get('/sub/')
+        self.assertRedirects(response, '/')
+        self.assertStockUnchanged()
+
+    def test_home_page_forms_post_product_id(self):
+        response = self.client.get('/')
+        self.assertContains(response, f'value="{self.product.pk}" name="product_id"', count=2)
 
 
 class ProductionSettingsTests(SimpleTestCase):
