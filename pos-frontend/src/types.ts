@@ -35,7 +35,7 @@ export interface ExpiryRisk {
   product_name: string;
   quantity_remaining: number;
   daily_velocity: number;
-  projected_days_to_sell: number;
+  projected_days_to_sell: number | null; // null when the product had no sales in 14 days
   days_until_expiry: number;
   risk_status: "AT_RISK" | "SAFE";
   product_id?: number; // used for the card colour
