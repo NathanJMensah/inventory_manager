@@ -66,8 +66,8 @@ export function BatchCard({ b }: { b: ExpiryRisk }) {
       </div>
       <dl className="metrics">
         <div><dt>Stock left</dt><dd>{b.quantity_remaining} units</dd></div>
-        <div><dt>Sell-through</dt><dd>{b.projected_days_to_sell} days</dd></div>
-        <div><dt>Expires in</dt><dd className={risk ? "warn" : ""}>{b.days_until_expiry} days</dd></div>
+        <div><dt>Sell-through</dt><dd>{b.projected_days_to_sell === null ? "No sales" : `${b.projected_days_to_sell} days`}</dd></div>
+<div><dt>Expires in</dt><dd className={risk ? "warn" : ""}>{b.days_until_expiry < 0 ? "Expired" : `${b.days_until_expiry} days`}</dd></div>
       </dl>
       <button className="link center">View batch insight <ArrowRight size={16} /></button>
     </article>
