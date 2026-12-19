@@ -27,7 +27,7 @@ body { margin: 0; background: var(--page); }
   min-height: 100vh; display: flex; justify-content: center; color: var(--ink);
   font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.4;
 }
-.page button { font: inherit; color: inherit; cursor: pointer; }
+:where(.page) button { font: inherit; color: inherit; cursor: pointer; }
 .page button:focus-visible, .page input:focus-visible { outline: 3px solid #2f7ee8; outline-offset: 2px; }
 .page h1, .page h2, .page h3, .page p, .page dl, .page dd { margin: 0; }
 .page ul { list-style: none; margin: 0; padding: 0; }
