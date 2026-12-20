@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Activity, Bell, Box, Clock, LayoutGrid, Menu, ShoppingCart } from "lucide-react";
 import "@fontsource/dm-sans/400.css";
@@ -42,8 +42,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [inSync, setInSync] = useState(false);
   const [expiryFilter, setExpiryFilter] = useState<"all" | "risk">("all");
-  const [tick, setTick] = useState(0);
-  const syncing = useRef(false);
+  const [tick, setTick] = useState(0); // bumped to retry the replay after a "retry" stop
 
   // Persistent Dexie live queries (survive page refresh & offline restarts)
   const products = useLiveQuery(() => db.cachedProducts.toArray(), [], []);
@@ -70,25 +69,26 @@ export default function App() {
     await enqueueOfflineSale(sale);
   }
 
-  // FIFO replay loop (FR-06): oldest sale first; stops at first retry failure
+  // FIFO replay trigger (FR-06). replaySyncQueue() is single-flight (see db/sync.ts), so it is
+  // safe for this effect to run again while a replay is in progress: callers share the same run.
   useEffect(() => {
-    if (!online || queue.length === 0 || syncing.current) return;
-    syncing.current = true;
+    if (!online || queue.length === 0) return;
 
     const delay = apiConfigured ? 0 : 1200; // keep smooth demo delay when offline-mocking
-    const timer = setTimeout(async () => {
-      try {
-        const { stopped } = await replaySyncQueue();
-        syncing.current = false;
-        setTimeout(() => setTick((t) => t + 1), stopped ? 5000 : 0);
-      } catch {
-        syncing.current = false;
-      }
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const timer = setTimeout(() => {
+      replaySyncQueue()
+        .then(({ stopped }) => {
+          // A "retry" result means the server or network was not ready: try again shortly.
+          if (stopped) retryTimer = setTimeout(() => setTick((t) => t + 1), 5000);
+        })
+        .catch(console.error);
     }, delay);
 
     return () => {
       clearTimeout(timer);
-      syncing.current = false;
+      clearTimeout(retryTimer);
     };
   }, [online, queue.length, tick]);
 
