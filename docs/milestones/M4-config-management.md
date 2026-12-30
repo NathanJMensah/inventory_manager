@@ -111,7 +111,9 @@ The first template (PR #2) asked for the issue, the maintenance type and three c
 
 **Trade-off:** no one can approve their own PR, so every PR now waits for a teammate. We accept this because the charter already requires a review.
 
-**Evidence:** applied on *(date)* by Nathan, the repository owner. *(add screenshot of the saved rule)*
+**Evidence:** applied on 30 December 2026 by Nathan, the repository owner. The saved rule was then read back through the GitHub API, and every setting matched the "M4 setting" column, including "Allow deletions", which is below the visible part of the screenshot.
+
+![Branch protection settings for main](images/m4-branch-protection.png)
 
 ## 6. Versioning and release
 
