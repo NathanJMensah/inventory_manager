@@ -173,5 +173,5 @@ Run on 30 December 2026 on a local merge of `main` (`fda667e`) and the CR-003 br
 - **AI-use statement:**
   - **Tools used:** Claude (Anthropic).
   - **Used for:** measuring the baseline from Git and GitHub, drafting this report, the PR template and the v1.0.0 CHANGELOG, and running the release checks.
-  - **What we changed or verified:** *(team to complete)*
-  - We confirm we understand and can explain all submitted work. **Signed:** *(names)*
+  - **What we changed or verified:** Nathan applied the branch protection settings in section 5 on GitHub. The report goes through a teammate's review on PR #47 before it is merged.
+  - We confirm we understand and can explain all submitted work. **Signed:** Nathan Mensah, Isabella Ankamah
