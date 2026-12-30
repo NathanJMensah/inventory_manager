@@ -70,40 +70,63 @@ async function incrementSyncedCount(by = 1): Promise<void> {
   });
 }
 
+// Single-flight guard: only one replay may run at a time. Without it, every change to the
+// queue (each deleted sale) could start another replay that re-sends sales still in flight.
+let inFlight: Promise<{ stopped: boolean }> | null = null;
+
 /**
  * Replays queued offline sales strictly in FIFO order (oldest offline_created_at first).
  * - "synced"   -> remove from syncQueue & increment syncedCount
  * - "rejected" -> remove from syncQueue (permanent 4xx error so it won't block the queue)
  * - "retry"    -> stop immediately to preserve strict ordering
+ *
+ * If a replay is already running, callers share that run instead of starting another.
  */
-export async function replaySyncQueue(): Promise<{ stopped: boolean }> {
-  const pending = await db.syncQueue.orderBy("offline_created_at").toArray();
-  if (pending.length === 0) return { stopped: false };
+export function replaySyncQueue(): Promise<{ stopped: boolean }> {
+  if (!inFlight) {
+    inFlight = runReplay().finally(() => {
+      inFlight = null;
+    });
+  }
+  return inFlight;
+}
 
+async function runReplay(): Promise<{ stopped: boolean }> {
   // Demo mode simulation when backend URL is not configured
   if (!apiConfigured) {
+    const waiting = await db.syncQueue.count();
+    if (waiting === 0) return { stopped: false };
     await db.syncQueue.clear();
-    await incrementSyncedCount(pending.length);
+    await incrementSyncedCount(waiting);
     return { stopped: false };
   }
 
   let stopped = false;
-  for (const sale of pending) {
-    const result = await sendSale(sale);
-    if (result === "retry") {
-      stopped = true;
-      break;
-    }
-    if (result === "rejected") {
-      console.error("Server rejected sale", sale.sync_uuid);
-    }
-    await db.syncQueue.delete(sale.sync_uuid);
-    if (result === "synced") {
-      await incrementSyncedCount(1);
+  let sentAny = false;
+
+  // Loop so sales queued while this run is in progress are picked up in the same run.
+  while (!stopped) {
+    const pending = await db.syncQueue.orderBy("offline_created_at").toArray();
+    if (pending.length === 0) break;
+
+    for (const sale of pending) {
+      const result = await sendSale(sale);
+      if (result === "retry") {
+        stopped = true;
+        break;
+      }
+      if (result === "rejected") {
+        console.error("Server rejected sale", sale.sync_uuid);
+      }
+      await db.syncQueue.delete(sale.sync_uuid);
+      sentAny = true;
+      if (result === "synced") {
+        await incrementSyncedCount(1);
+      }
     }
   }
 
   // Refresh server truth for stock levels after syncing
-  await refreshCatalogFromServer().catch(() => {});
+  if (sentAny) await refreshCatalogFromServer().catch(() => {});
   return { stopped };
 }
