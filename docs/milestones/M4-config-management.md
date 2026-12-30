@@ -170,7 +170,7 @@ Run on 30 December 2026 on a local merge of `main` (`fda667e`) and the CR-003 br
 
 **Known gaps:**
 - `requirements.txt` mostly sets minimum versions, so two installs can differ.
-- `.gitignore` joined two entries into one line (`.envstaticfiles/`), so neither `.env` nor `staticfiles/` is ignored. The fix is planned before v1.0.0.
+- `.gitignore` had two entries joined into one line (`.envstaticfiles/`), so neither `.env` nor `staticfiles/` was ignored. Found during M4 and fixed before v1.0.0.
 - Tracked `.pyc` files and `db.sqlite3` still need to be removed (#34).
 
 ## 8. Verification & AI-use disclosure
