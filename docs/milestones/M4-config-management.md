@@ -10,7 +10,7 @@
 | Branching strategy | Section 3 |
 | PR template | [`.github/pull_request_template.md`](../../.github/pull_request_template.md), section 4 |
 | Branch protection | Section 5 |
-| Tagged release with CHANGELOG | [`CHANGELOG.md`](../../CHANGELOG.md) and [release v1.0.0](https://github.com/NathanJMensah/inventory_manager/releases/tag/v1.0.0), section 6 |
+| Tagged release with CHANGELOG | [`CHANGELOG.md`](../../CHANGELOG.md) and [release v1.0.0](https://github.com/NathanJMensah/inventory_manager/releases/tag/v1.0.0), section 6. The release is published after this report and CR-003 are merged, so the link works from then on |
 
 ## 2. Baseline: how we worked before M4
 
@@ -21,7 +21,7 @@ Measured on `main` at `fda667e` (30 December 2026), counting team work since the
 | Changes go through a PR | 16 merged PRs; 3 changes reached `main` without one (`bf8ed5d`, `b3e2799`, `b4eac57`, all on 1 December) | The rule was not always followed |
 | Teammate approval | 1 of 16 merged PRs has a recorded approval (#13); 2 more have a review comment only (#4, #19) | Reviews were not recorded on GitHub |
 | Conventional Commits | 13 of 22 non-merge commits (59%) | Mostly edits made in the GitHub web editor, such as "Update README.md" and "file deletion" |
-| Tags and releases | 0, and upstream has none either | No version could be named or restored |
+| Tags and releases | 0 before M4 work began, and upstream has none either | No version could be named or restored |
 | Build files in Git | 40 tracked `.pyc` files and `db.sqlite3` | Backlog issue #34 |
 
 We do not rewrite the old commit messages. Changing published history would break teammates' clones and the commit links already used in M1 to M3.
@@ -102,14 +102,14 @@ The first template (PR #2) asked for the issue, the maintenance type and three c
 | Setting on `main` | Before (30 Dec 2026) | M4 setting | Reason |
 |---|---|---|---|
 | Require a pull request before merging | On | On | No direct pushes |
-| Require approvals | 0 | **1** | Enforces the team's Definition of Done |
+| Require approvals | 0 | **1** | Enforces the teammate review that our PR template asks for |
 | Dismiss stale approvals when new commits are pushed | Off | **On** | The approved code is the merged code |
 | Require conversation resolution before merging | Off | **On** | Review comments are not ignored |
 | Do not allow bypassing the above settings | Off | **On** | The rule also applies to the PM, who merges |
 | Allow force pushes, allow deletions | Off | Off | Protects history |
 | Require status checks to pass | None | None until M7 | There is no CI workflow yet (#33) |
 
-**Trade-off:** no one can approve their own PR, so every PR now waits for a teammate. We accept this because the charter already requires a review.
+**Trade-off:** no one can approve their own PR, so every PR now waits for a teammate. We accept this because our process already asks for a teammate's review (PR template, and step 4 of the M3 change control process).
 
 **Evidence:** applied on 30 December 2026 by Nathan, the repository owner. The saved rule was then read back through the GitHub API, and every setting matched the "M4 setting" column, including "Allow deletions", which is below the visible part of the screenshot.
 
@@ -129,7 +129,12 @@ We use [Semantic Versioning](https://semver.org/), `MAJOR.MINOR.PATCH`. For this
 | `v1.0.x` | Fixes and refactoring from M5 to M7 |
 | `v1.1.0` (M8) | First modernised slice |
 
-Tags are only for software versions. Milestone reports are submitted by commit link.
+We use two kinds of tag:
+
+| Tag | Meaning | Rule |
+|---|---|---|
+| `vX.Y.Z` | A software release, with a CHANGELOG section and a GitHub Release | Never moved or reused |
+| `mN`, such as `m3` | Marks the commit submitted for a milestone. It is not a software version | Optional, because the handbook also accepts a commit link |
 
 ### CHANGELOG
 
@@ -140,7 +145,7 @@ Tags are only for software versions. Milestone reports are submitted by commit l
 1. Check that every change planned for the release is merged and both test suites pass on `main`.
 2. On `chore/release-vX.Y.Z`, move the `[Unreleased]` entries under the new version, set the same version in `pos-frontend/package.json`, and open a PR.
 3. After approval and merge, create tag `vX.Y.Z` on `main` with a GitHub Release, using the CHANGELOG section as the notes.
-4. Never move or reuse a published tag. Fix a bad release with a new PATCH version.
+4. Never move or reuse a published version tag. Fix a bad release with a new PATCH version.
 
 ### Release check for v1.0.0
 
@@ -165,7 +170,7 @@ Run on 30 December 2026 on a local merge of `main` (`fda667e`) and the CR-003 br
 
 **Known gaps:**
 - `requirements.txt` mostly sets minimum versions, so two installs can differ.
-- `.gitignore` joined two entries into one line (`.envstaticfiles/`), so neither `.env` nor `staticfiles/` was ignored.
+- `.gitignore` joined two entries into one line (`.envstaticfiles/`), so neither `.env` nor `staticfiles/` is ignored. The fix is planned before v1.0.0.
 - Tracked `.pyc` files and `db.sqlite3` still need to be removed (#34).
 
 ## 8. Verification & AI-use disclosure
