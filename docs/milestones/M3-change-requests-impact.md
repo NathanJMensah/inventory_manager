@@ -11,7 +11,7 @@ The handbook asks for three change requests, each with a Starting Impact Set (SI
 |---|---|---|---|---|---|---|
 | [CR-001](../change-requests/CR-001-pos-backend.md) | POS backend schema & REST API | Adaptive & Perfective | #14, closes #20 #21 #26 #27 #28 #29 | Nathan | Approved | `feat/cr-001-pos-backend-api` |
 | [CR-002](../change-requests/CR-002-pos-offline-frontend.md) | Offline-first frontend, IndexedDB & sync engine | Adaptive & Perfective | #8 | John | Approved | merged in PR #13 |
-| [CR-003](../change-requests/CR-003-sell-return-validation.md) | Stop negative stock and name lookups in sell/restock | Corrective | #22, #23 | Nathan | *(see CCB record)* | `feat/cr-003-sell-return-validation` |
+| [CR-003](../change-requests/CR-003-sell-return-validation.md) | Stop negative stock and name lookups in sell/restock | Corrective | #22, #23 | Nathan | Approved (2026-12-28) | `feat/cr-003-sell-return-validation` |
 
 Together the three CRs cover three of the four maintenance types (adaptive, perfective, corrective). Preventive work (CI, linting, tracked build files) is planned for M4 to M7.
 
@@ -50,7 +50,7 @@ Counting rules used for all three CRs: file level; documentation (`docs/`, `CHAN
 
 ## 4. CCB decision records
 
-The CCB decisions are recorded in section 4 of each CR (CR-001 and CR-002 in their header). Meeting minutes for CR-003: *(PM to complete after the meeting)*.
+The CCB decisions are recorded in section 4 of each CR (CR-001 and CR-002 in their header). CR-003 was approved (option 1, reject oversells) at a WhatsApp CCB meeting on 2026-12-28 attended by all eight group members; the full record is in section 4 of the CR.
 
 ## 5. Verification & AI-use disclosure
 
@@ -59,5 +59,5 @@ The CCB decisions are recorded in section 4 of each CR (CR-001 and CR-002 in the
 - **AI-use statement:**
   - **Tools used:** Claude (Anthropic).
   - **Used for:** drafting the CR-003 impact analysis and this report, implementing CR-001 and CR-003 with tests, and computing the impact-set metrics.
-  - **What we changed or verified:** *(team to complete)*
+  - **What we changed or verified:** the team evaluated the code against what each change request aimed to achieve.
   - We confirm we understand and can explain all submitted work.

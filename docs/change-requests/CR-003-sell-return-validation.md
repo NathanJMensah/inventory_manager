@@ -5,7 +5,7 @@
 - **Branch:** `feat/cr-003-sell-return-validation` (based on `feat/cr-001-pos-backend-api`, which adds the first `mainApp/tests.py` suite)
 - **Linked GitHub Issues:** #22 (selling more than in stock makes quantity negative), #23 (sell/return look up products by name, 500 errors)
 - **Maintenance Type:** Corrective
-- **CCB Decision:** Pending CCB meeting. See section 4.
+- **CCB Decision:** Approved, option 1 (reject oversells), at the CCB meeting on 2026-12-28. See section 4.
 
 ## 1. Description & Rationale
 The legacy server-rendered pages still let a logged-in shop manager sell (`/sub/`) and restock (`/returnitem/`) from the product list. Two defects were found during M2 comprehension:
@@ -63,17 +63,17 @@ Measured at file level with `git diff --name-status feat/cr-001-pos-backend-api.
   - **Verification:** `python manage.py test mainApp` gives 31 passed (25 from CR-001, minus 1 replaced, plus 7 new). `mainApp` coverage is 86%.
 
 ## 4. Change Control Board (CCB) Decision Record
-*(Draft. To be completed by the Project Manager during the CCB meeting.)*
 
-- **Meeting:** <date, time>, WhatsApp call
+- **Meeting:** 2026-12-28, WhatsApp call (held during the vacation)
 - **Chair:** Nathan Mensah (PM)
-- **Present:** <names>
+- **Present:** all eight group members: Nathan Mensah, Isabella Ankamah, Elnathan Sawyerr, John Owusu-Ansah, Ebenezer Obeng, Elisha Agyei, Acquah Isaac, Karen Asante
 - **Change requests reviewed:** CR-003
+- **Timing note:** the impact analysis and the implementation were prepared on 2026-12-13, before the meeting, on a feature branch that was not merged. The CCB reviewed the request, its impact analysis and the implemented change together, and the change was held back from `main` until the decision.
 - **Options considered:**
-  1. Reject oversells on the legacy pages (recommended).
+  1. Reject oversells on the legacy pages.
   2. Cap the sale at the stock on hand and warn.
   3. Defer, and remove the legacy sell/restock forms in M8 when the POS replaces them.
-- **Decision:** <Approved | Deferred | Rejected>
-- **Rationale:** <e.g. both defects are P2 corrective bugs that corrupt stock data used by the expiry engine; the fix is small, has no schema change, and is covered by tests.>
-- **Conditions:** <e.g. reviewed by Karen (test lead) before merge; CHANGELOG entry under Fixed.>
-- **Owner / target:** Nathan, M3 (Week 6)
+- **Decision:** Approved, option 1: a sale larger than the stock on hand is rejected with a message, and products are looked up by id.
+- **Rationale:** both defects are P2 corrective bugs that corrupt stock data used by the expiry engine; the fix is small, has no schema change, and is covered by tests.
+- **Conditions:** the PR is reviewed by a team member before it is merged.
+- **Owner / target:** Nathan, M3
