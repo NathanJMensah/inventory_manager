@@ -1,7 +1,9 @@
 from ast import Return
 from contextlib import nullcontext
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render, HttpResponse
+from django.db import transaction as db_transaction
+from django.db.models import Sum
 from .models import Product, Transaction
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
@@ -62,58 +64,61 @@ def products(request):
     #return HttpResponse("List of products")
 
 
+def _read_stock_request(request):
+    """Return (product, quantity) from a sell/restock form, or (product, None) if the quantity is invalid."""
+    product_id = request.POST.get('product_id', '')
+    if not product_id.isdigit():
+        raise Http404('Unknown product')
+    product = get_object_or_404(Product, pk=product_id)
+    try:
+        quantity = int(request.POST.get('val', ''))
+    except ValueError:
+        return product, None
+    return product, (quantity if quantity >= 1 else None)
+
+
+def _change_stock(request, sell):
+    if request.method != 'POST':
+        return redirect('mainApp')
+    with db_transaction.atomic():
+        product, quantity = _read_stock_request(request)
+        product = Product.objects.select_for_update().get(pk=product.pk)
+        if quantity is None:
+            messages.error(request, f'Enter a whole number of at least 1 for {product.name}.')
+            return redirect('mainApp')
+        if sell and quantity > product.quantity:
+            messages.error(
+                request,
+                f'Cannot sell {quantity} {product.name}: only {product.quantity} in stock.',
+            )
+            return redirect('mainApp')
+
+        old_quantity = product.quantity
+        product.quantity = old_quantity - quantity if sell else old_quantity + quantity
+        product.save(update_fields=['quantity'])
+        Transaction.objects.create(
+            product=product,
+            username=request.user.username,
+            old_quantity=old_quantity,
+            new_quantity=product.quantity,
+        )
+
+    tot = Product.objects.aggregate(total=Sum('quantity'))['total'] or 0
+    return render(request, 'purchase.html',
+    {'cname1': product.name, 'val': quantity, 'tc': tot})
+
+
 @login_required
 def sub(request):
-    val1 = int(request.POST['val']) #quantity to reduce
-    val2 = request.POST['cname'] #name of product to reduce
-    c1 = Product.objects.get(name = val2)
-    
-    c1.quantity = c1.quantity - val1
-    c1.save()
+    """Sell from the legacy product list. Rejects oversells (#22) and looks up by id (#23)."""
+    return _change_stock(request, sell=True)
 
-    # Log the transaction
-    transaction = Transaction(
-        product=c1,
-        username=request.user.username,  # Automatically use the logged-in user's username
-        old_quantity=c1.quantity + val1,
-        new_quantity=c1.quantity
-    )
-    transaction.save()
-
-    Product_list = Product.objects.all()
-    tot = 0
-    for Producty in Product_list:
-        tot = tot + Producty.quantity
-    
-    return render(request, 'purchase.html',
-    {'cname1' : val2, 'val': val1, 'tc' :tot})
 
 @login_required
 def returnitem(request):
-    val1 = int(request.POST['val']) #quantity to reduce
-    val2 = request.POST['cname'] #name of product to reduce
-    c1 = Product.objects.get(name = val2)
-    
-    c1.quantity = c1.quantity + val1
-    c1.save()
+    """Restock from the legacy product list. Looks up by id (#23)."""
+    return _change_stock(request, sell=False)
 
-    # Log the transaction
-    transaction = Transaction(
-        product=c1,
-        username=request.user.username,  # Automatically use the logged-in user's username
-        old_quantity=c1.quantity - val1,
-        new_quantity=c1.quantity
-    )
-    transaction.save()
-
-    Product_list = Product.objects.all()
-    tot = 0
-    for Producty in Product_list:
-        tot = tot + Producty.quantity
-    
-    return render(request, 'purchase.html',
-    {'cname1' : val2, 'val': val1, 'tc' :tot})
-    
 @login_required
 def additem(request):
     qt = int(request.POST['val'])

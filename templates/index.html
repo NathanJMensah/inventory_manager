@@ -15,6 +15,9 @@ Home
 <!-- Product Inventory Section -->
 <div class="container my-5">
     <h3 class="mb-5 text-center text-dark">Available Products</h3>
+    {% for message in messages %}
+        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}" role="alert">{{ message }}</div>
+    {% endfor %}
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 g-4">
         {% for product in products %}
         <div class="col">
@@ -35,7 +38,7 @@ Home
                         <form action="/sub/" method="post" class="flex-grow-1 me-2">
                             {% csrf_token %}
                             <input type="number" class="form-control" value="0" name="val" placeholder="Qty" min="1" required>
-                            <input type="hidden" value="{{ product.name }}" name="cname">
+                            <input type="hidden" value="{{ product.id }}" name="product_id">
                             <button type="submit" class="btn btn-outline-dark mt-2 w-100">Checkout</button>
                         </form>
 
@@ -43,7 +46,7 @@ Home
                         <form action="/returnitem/" method="post" class="flex-grow-1 ms-2">
                             {% csrf_token %}
                             <input type="number" class="form-control" value="0" name="val" placeholder="Restock" min="1" required>
-                            <input type="hidden" value="{{ product.name }}" name="cname">
+                            <input type="hidden" value="{{ product.id }}" name="product_id">
                             <button type="submit" class="btn btn-outline-success mt-2 w-100">Restock</button>
                         </form>
                     </div>
